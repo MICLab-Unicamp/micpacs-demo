@@ -1,0 +1,4 @@
+FROM orthancteam/orthanc:25.12.3
+
+# Install psycopg for database connectivity in Python plugin
+RUN pip install psycopg[binary,pool]==3.3.3 --break-system-packages

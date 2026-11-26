@@ -1,0 +1,28 @@
+# Environment variables
+.env
+.env.*
+
+# Log files
+logs/
+*.log
+
+# Exported files
+exports/
+
+# Backup files
+backups/
+
+# Data directories
+data/
+tables/
+spreadsheets/
+samples/
+
+# Python cache
+__pycache__/
+
+# Output directory
+output/
+
+# VS Code settings
+.vscode/
