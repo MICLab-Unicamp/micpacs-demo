@@ -29,6 +29,7 @@ The MICPACS database complements Orthanc's DICOM index by storing mappings betwe
 1. Create a `.env` file in the project root with your credentials. Example:
 
     ```bash
+    VERBOSE=False
     ORTHANC_ADMIN_USERNAME=admin
     ORTHANC_ADMIN_PASSWORD=admin
     ORTHANC_READONLY_USERNAME=orthanc
@@ -58,9 +59,6 @@ The MICPACS database complements Orthanc's DICOM index by storing mappings betwe
     ```bash
     docker compose up --build
     ```
-
-    > **Note:**  
-    > To run the containers in detached mode, add the `-d` flag.
 
     Navigate the Orthanc Explorer at <http://localhost/origin> and <http://localhost/anon>. To view the databases, you can check <http://localhost/pgadmin>.
 
@@ -112,17 +110,15 @@ python setup.py
 
 The script downloads the competition data through KaggleHub and draws a reproducible random sample of 100 records. From that sample, it selects 10 **Lung Opacity**, 10 **No Lung Opacity / Not Normal**, and 15 **Normal** records for the demo cohort, saving their labels to `data/demo.csv`. It sets each sampled DICOM's `StudyDescription` to its class label and uploads all 100 records to the **Origin PACS** with the dataset origin recorded as metadata. The 35 demo-cohort records are uploaded with the additional custom attribute `demo=true`, so they can be queried independently.
 
-### 3. Run control matching
+### 3. Run interactive Streamlit demo
 
-The example below uses **Lung Opacity** as the target group and **Normal** as the control candidates, matching on sex and closest age:
+The Streamlit app provides an interactive control-matching workflow. It runs outside the MICPACS containers and connects to the Origin and Anon REST APIs. The machine running Streamlit must be able to reach the published MICPACS URLs. Run from the repository root:
 
 ```bash
-python scripts/control_matching.py \
-    --targets-query 'StudyDescription=Lung Opacity' demo=true \
-    --controls-query 'StudyDescription=Normal' demo=true
+streamlit run apps/demo.py
 ```
 
-The script saves a matching-statistics plot and log under `logs/control_matching/`. The code for exporting target and matched-control CSV files is currently disabled.
+Enter the full Origin and Anon URLs in the sidebar (for example `http://localhost/origin` and `http://localhost/anon`) together with an authenticated Orthanc account. The app presents target selection, control search, matching, statistics, and downloads as sequential steps.
 
 ## Additional Scripts
 
