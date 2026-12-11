@@ -353,6 +353,41 @@ class MICPACS:
             return False
 
 
+    def download_nifti(self, resource_type: str, resource_id: str, output_dir: str, compress: bool = False) -> bool | str:
+        """
+        Downloads a NIfTI file for a given resource type.
+        Args:
+            resource_type (str): The Orthanc resource type ('patients', 'studies', 'series', 'instances').
+            resource_id (str): The Orthanc resource ID.
+            output_dir (str): Directory where to save the NIfTI file.
+            compress (bool): Whether to download a compressed NIfTI file (.nii.gz). Default is False.
+        Returns:
+            bool | str: The file path if the download was successful, False otherwise.
+        """
+        if resource_type not in ["studies", "series"]:
+            logger.error("NIfTI download is only supported for 'studies' or 'series', not '%s'", resource_type)
+            return False
+
+        url = f"/{resource_type}/{resource_id}/nifti"
+        if compress:
+            url += "?compress"
+
+        try:
+            response = self.api_get(url)
+            if response is None:
+                logger.error("No response when downloading NIfTI for %s from %s", resource_id, resource_type)
+                return False
+            file_extension = ".nii.gz" if compress else ".nii"
+            file_path = os.path.join(output_dir, f"{resource_id}{file_extension}")
+            os.makedirs(output_dir, exist_ok=True)
+            with open(file_path, "wb") as f:
+                f.write(response)
+            return file_path
+        except Exception as exc:
+            logger.exception("Error downloading NIfTI for %s from %s, error: %s", resource_id, resource_type, exc)
+            return False
+
+
     def set_metadata(self, resource_type: str, resource_id: str, metadata_id: str, value: str) -> bool:
         """
         Sets a metadata field for a specific resource.

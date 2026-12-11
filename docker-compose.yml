@@ -111,6 +111,8 @@ services:
       OHIF_PLUGIN_ENABLED: "true"
       ORTHANC__OHIF__ROUTER_BASENAME: "/origin/ohif/"
       ORTHANC__OHIF__DATA_SOURCE: "dicom-web"
+      # - Neuroimaging
+      NEURO_PLUGIN_ENABLED: "true"
       # - Orthanc Explorer
       # ORTHANC__ORTHANC_EXPLORER_ENABLED: "false"  # For security, disable legacy UI
       ORTHANC__ORTHANC_EXPLORER_2_ENABLED: "true"
@@ -211,6 +213,8 @@ services:
       OHIF_PLUGIN_ENABLED: "true"
       ORTHANC__OHIF__ROUTER_BASENAME: "/anon/ohif/"
       ORTHANC__OHIF__DATA_SOURCE: "dicom-web"
+      # - Neuroimaging
+      NEURO_PLUGIN_ENABLED: "true"
       # - Orthanc Explorer
       # ORTHANC__ORTHANC_EXPLORER_ENABLED: "false"  # For security, disable legacy UI
       ORTHANC__ORTHANC_EXPLORER_2__ENABLED: "true"
