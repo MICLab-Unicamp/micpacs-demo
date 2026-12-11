@@ -167,6 +167,13 @@ def control_matching_algorithm(
     # Create a copy to avoid modifying the original dataframe
     available_controls = controls_df.copy()
 
+    # Keep one available-control dataframe per sex to avoid scanning controls
+    # of other sexes for every target. Row order and original indices are kept.
+    controls_by_sex = {
+        sex: group.copy()
+        for sex, group in available_controls.groupby("PatientSex", sort=False)
+    }
+
     # List to store the indices of the selected controls
     selected_control_indices = []
 
@@ -176,13 +183,11 @@ def control_matching_algorithm(
         target_age = target["PatientAge"]
         target_sex = target["PatientSex"]
 
-        # Select only controls with the same sex
-        same_sex_controls = available_controls[
-            available_controls["PatientSex"] == target_sex
-        ]
+        # Select only the remaining controls with the same sex
+        same_sex_controls = controls_by_sex.get(target_sex)
 
         # Skip if there are no remaining controls of this sex
-        if same_sex_controls.empty:
+        if same_sex_controls is None or same_sex_controls.empty:
             continue
 
         # Compute absolute age difference
@@ -196,8 +201,8 @@ def control_matching_algorithm(
         # Store the selected control
         selected_control_indices.append(best_control_idx)
 
-        # Remove the selected control from the available pool
-        available_controls = available_controls.drop(best_control_idx)
+        # Remove the selected control from its available-sex pool
+        controls_by_sex[target_sex] = same_sex_controls.drop(best_control_idx)
 
     # Return the selected matched controls
     matched_controls = controls_df.loc[selected_control_indices].copy()
@@ -255,29 +260,31 @@ def plot_matching_statistics(
         targets_df (pd.DataFrame): DataFrame containing the targets to be matched.
         matched_controls_df (pd.DataFrame): DataFrame containing the selected matched controls.
     """ 
-    targets = targets_df["PatientAge"].astype(float)
+    targets_age = targets_df["PatientAge"].astype(float)
     controls_age = matched_controls_df["PatientAge"].astype(float)
 
-    print("Age statistics:")
-    mean_targets_age = targets.mean()
-    mean_controls_age = controls_age.mean()
-    std_targets_age = targets.std()
-    std_controls_age = controls_age.std()
-    median_tagets_age = targets.median()
-    median_controls_age = controls_age.median()
-    stats_text = (
-        f"Targets:        mean={mean_targets_age:.2f}   |   std={std_targets_age:.2f}   |   median={median_tagets_age:.2f}\n"
-        f"Controls:     mean={mean_controls_age:.2f}   |   std={std_controls_age:.2f}   |   median={median_controls_age:.2f}\n"
-        f"Mean diff:    {mean_targets_age - mean_controls_age:.2f}\n"
-        f"Std diff:     {std_targets_age - std_controls_age:.2f}\n"
-        f"Median diff:  {median_tagets_age - median_controls_age:.2f}"
+    sex_stats_text = (
+        f"Targets:  {targets_df['PatientSex'].value_counts().to_dict()}\n"
+        f"Controls: {matched_controls_df['PatientSex'].value_counts().to_dict()}\n"
     )
-    print(stats_text)
+
+    mean_cases = targets_age.mean()
+    mean_controls = controls_age.mean()
+    std_cases = targets_age.std()
+    std_controls = controls_age.std()
+    median_cases = targets_age.median()
+    median_controls = controls_age.median()
+    age_stats_text = (
+        f"Targets:  mean={mean_cases:.2f} | std={std_cases:.2f} | median={median_cases:.2f}\n"
+        f"Controls: mean={mean_controls:.2f} | std={std_controls:.2f} | median={median_controls:.2f}\n"
+    )
 
     fig = plt.figure(figsize=(10, 4))
-    gs = fig.add_gridspec(1, 2)
+    gs = fig.add_gridspec(2, 2, height_ratios=[4, 1])
     ax_sex = fig.add_subplot(gs[0, 0])
     ax_age = fig.add_subplot(gs[0, 1])
+    sex_stats_ax = fig.add_subplot(gs[1, 0])
+    age_stats_ax = fig.add_subplot(gs[1, 1])
 
     # Bar plot of sex distribution
     sex_counts = pd.DataFrame({
@@ -287,12 +294,14 @@ def plot_matching_statistics(
 
     sex_counts.plot(kind="bar", ax=ax_sex, alpha=0.5, edgecolor="black")
     ax_sex.set_title("Sex Distribution")
+    ax_sex.set_xlabel("")
+    ax_sex.set_ylabel("Count")
     ax_sex.legend()
 
     # Boxplot of age distribution
     age_df = pd.DataFrame({
-        "Age": pd.concat([targets, controls_age], ignore_index=True),
-        "Group": ["Target Study Group"] * len(targets) + ["Matched Control Group"] * len(controls_age),
+        "Age": pd.concat([targets_age, controls_age], ignore_index=True),
+        "Group": ["Target Study Group"] * len(targets_age) + ["Matched Control Group"] * len(controls_age),
     })
     sns.boxplot(
         data=age_df,
@@ -303,10 +312,20 @@ def plot_matching_statistics(
         legend=False,
         ax=ax_age,
     )
+    ax_age.set_xlabel("")
+    ax_age.set_ylabel("Age")
     ax_age.set_title("Age Distribution")
     for patch in ax_age.patches:
         patch.set_edgecolor('black')
         patch.set_alpha(0.5)
+
+    # Display sex statistics text
+    sex_stats_ax.axis("off")
+    sex_stats_ax.text(0.5, 0.5, sex_stats_text, fontsize=10, ha="center", va="center", fontfamily="monospace")
+
+    # Display age statistics text
+    age_stats_ax.axis("off")
+    age_stats_ax.text(0.5, 0.5, age_stats_text, fontsize=10, ha="center", va="center", fontfamily="monospace")
 
     plt.tight_layout()
     fig.savefig(output_path, dpi=150, bbox_inches="tight")
